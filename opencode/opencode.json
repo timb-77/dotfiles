@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "current_provider": "ollama",
+  "model": "opencode/big-pickle",
+  "providers": {
+    "ollama": {
+      "base_url": "http://127.0.0.1:11434"
+    }
+  },
+  "mcp": {
+    "servers": {
+      "codegraph": {
+        "type": "local",
+        "command": [
+          "codegraph",
+          "serve",
+          "--mcp"
+        ],
+        "disabled": false,
+        "codemode": false
+      }
+    }
+  },
+  "plugins": [
+    "superpowers@git+https://github.com/obra/superpowers.git"
+  ]
+}

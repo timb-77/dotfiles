@@ -1,0 +1,6 @@
+# Never commit secrets: reference them from config as {env:VAR_NAME}
+.env
+*.env
+*.key
+*.pem
+secrets/
