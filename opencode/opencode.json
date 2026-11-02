@@ -4,8 +4,32 @@
   "mcp": {
     "codegraph": {
       "type": "local",
-      "command": ["codegraph", "serve", "--mcp"],
+      "command": [
+        "codegraph",
+        "serve",
+        "--mcp"
+      ],
       "enabled": true
+    },
+    "gsd": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "-p",
+        "@opengsd/gsd-core@1.19.0",
+        "gsd-mcp-server",
+        "--no-prompts"
+      ],
+      "enabled": true
+    }
+  },
+  "permission": {
+    "read": {
+      "~/.config/opencode/gsd-core/*": "allow"
+    },
+    "external_directory": {
+      "~/.config/opencode/gsd-core/*": "allow"
     }
   }
 }
