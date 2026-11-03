@@ -37,5 +37,24 @@
     "gsd-intel-updater": "opencode-go/deepseek-v4.1-flash",
     "gsd-user-profiler": "opencode-go/deepseek-v4.1-flash",
     "gsd-mempalace-curator": "opencode-go/deepseek-v4.1-flash"
+  },
+  "agent_skills": {
+    "gsd-executor": [
+      "global:test-driven-development",
+      "global:verification-before-completion"
+    ],
+    "gsd-code-fixer": [
+      "global:test-driven-development",
+      "global:verification-before-completion"
+    ],
+    "gsd-debugger": [
+      "global:systematic-debugging",
+      "global:verification-before-completion"
+    ]
+  },
+  "agent_skills_security": {
+    "trusted_global_roots": [
+      "~/.config/opencode/superpowers/skills"
+    ]
   }
 }

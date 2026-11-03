@@ -9,15 +9,17 @@ In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the re
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
 
-## GSD + Superpowers integration
+CodeGraph applies to GSD subagents too (researchers, pattern mapper, planner, executor, debugger): query it before grepping.
 
-This project uses GSD (macro: project → phases → plans → state in .planning/) and Superpowers (micro: TDD, debugging, review per task). Follow these rules:
+## GSD + Superpowers
 
-1. Routing: if .planning/ exists, GSD owns the workflow. Use Superpowers brainstorming / writing-plans / executing-plans ONLY for standalone work with no .planning/ directory.
-2. Planning: use /gsd:discuss-phase and /gsd:plan-phase. Do NOT invoke the Superpowers brainstorming or writing-plans skills inside a GSD phase.  Plans live in .planning/phases/, never in docs/plans/.
-3. Execution: /gsd:execute-phase spawns GSD executors. Do NOT invoke subagent-driven-development or dispatching-parallel-agents inside a GSD execute-phase. Never nest orchestrators.
-4. Inside each GSD executor task, APPLY these Superpowers disciplines: test-driven-development (tests before implementation), verification-before-completion (prove it works before marking done), using-git-worktrees only if the task explicitly calls for isolation.
-5. Bugs: always run systematic-debugging FIRST, then route the fix through /gsd:quick (small) or a GSD phase (large).
-6. After /gsd:verify-work on each phase, run requesting-code-review.  Use receiving-code-review to triage the feedback before acting on it.
-7. Finish with /gsd:ship (or /gsd:pr-branch) so .planning/ stays out of PRs.
+GSD owns the workflow (project → phases → plans → state in `.planning/`); Superpowers supplies disciplines inside it. In a repo with `.planning/`, these rules take precedence over using-superpowers' "invoke any skill that might apply" rule.
+
+1. **Routing.** `.planning/` exists → use GSD commands. No `.planning/` → Superpowers workflows (brainstorming, writing-plans, executing-plans) are fine.
+2. **Planning.** `/gsd-discuss-phase` → `/gsd-plan-phase`. Do not use brainstorming or writing-plans in a GSD project; plans live in `.planning/phases/`, never `docs/plans/`.
+3. **Execution.** `/gsd-execute-phase` dispatches GSD executors. Do not use subagent-driven-development or dispatching-parallel-agents there — never nest orchestrators. Small changes: `/gsd-quick`.
+4. **TDD in executors.** gsd-executor and gsd-code-fixer load test-driven-development and verification-before-completion automatically (`agent_skills`). TDD applies to behavior changes. Config, docs, and generated code skip TDD — note it as a deviation in SUMMARY.md instead of stopping to ask. Executors cannot wait for answers.
+5. **Bugs.** `/gsd-debug` (gsd-debugger loads systematic-debugging automatically). Route the fix through `/gsd-quick` (small) or a phase (large). Outside GSD projects, use systematic-debugging directly.
+6. **Review — once.** `/gsd-execute-phase` already runs a code review before the verifier (`workflow.code_review`); do not add requesting-code-review on top. Use receiving-code-review to triage REVIEW.md findings before `/gsd-code-review --fix`.
+7. **Finish** with `/gsd-ship` (or `/gsd-pr-branch`) so `.planning/` commits stay out of PRs.
 
