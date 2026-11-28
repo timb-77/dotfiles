@@ -18,13 +18,30 @@
         "npx",
         "-y",
         "-p",
-        "@opengsd/gsd-core@1.19.0",
+        "@opengsd/gsd-core@1.23.0",
         "gsd-mcp-server",
         "--no-prompts"
       ],
       "enabled": true
     }
   },
+  "permissions": [
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.config/opencode/gsd-core/*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "~/.config/opencode/gsd-core/*",
+      "effect": "allow"
+    }
+  ],
   "permission": {
     "read": {
       "~/.config/opencode/gsd-core/*": "allow"
