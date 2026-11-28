@@ -13,7 +13,6 @@ link() { # link <repo-relative source> <absolute target>
 }
 
 link opencode/opencode.json "$HOME/.config/opencode/opencode.json"
-link opencode/config.json   "$HOME/.config/opencode/config.json"
 link opencode/AGENTS.md     "$HOME/.config/opencode/AGENTS.md"
 link gsd/defaults.json      "$HOME/.gsd/defaults.json"
 
