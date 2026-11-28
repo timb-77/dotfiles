@@ -1,7 +1,38 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "opencode-go/glm-5.2",
-  "small_model": "opencode-go/deepseek-v4.1-flash",
+  "model": "opencode-go/kimi-k2.7-code",
+  "agents": {
+    "build": {
+      "model": "opencode-go/kimi-k2.7-code"
+    },
+    "plan": {
+      "model": "opencode-go/deepseek-v4-pro"
+    },
+    "deep": {
+      "mode": "primary",
+      "model": "opencode-go/kimi-k3",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ],
+      "description": "Kimi K3 for hard debugging and complex planning sessions (pricier: $3/$15 per M tokens)"
+    },
+    "explore": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    },
+    "title": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    },
+    "summary": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    },
+    "compaction": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    }
+  },
   "mcp": {
     "codegraph": {
       "type": "local",

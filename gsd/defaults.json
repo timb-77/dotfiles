@@ -15,12 +15,12 @@
     "gsd-executor": "opencode-go/kimi-k2.7-code",
     "gsd-code-fixer": "opencode-go/kimi-k2.7-code",
     "gsd-nyquist-auditor": "opencode-go/kimi-k2.7-code",
-    "gsd-code-reviewer": "opencode-go/qwen3.7-plus",
-    "gsd-ui-checker": "opencode-go/qwen3.7-plus",
-    "gsd-ui-auditor": "opencode-go/qwen3.7-plus",
-    "gsd-ui-researcher": "opencode-go/qwen3.7-plus",
-    "gsd-doc-verifier": "opencode-go/qwen3.7-plus",
-    "gsd-dom-verifier": "opencode-go/qwen3.7-plus",
+    "gsd-code-reviewer": "opencode-go/deepseek-v4-pro",
+    "gsd-ui-checker": "opencode-go/kimi-k2.7-code",
+    "gsd-ui-auditor": "opencode-go/kimi-k2.7-code",
+    "gsd-ui-researcher": "opencode-go/kimi-k2.7-code",
+    "gsd-doc-verifier": "opencode-go/kimi-k2.7-code",
+    "gsd-dom-verifier": "opencode-go/kimi-k2.7-code",
     "gsd-codebase-mapper": "opencode-go/deepseek-v4.1-flash",
     "gsd-phase-researcher": "opencode-go/deepseek-v4.1-flash",
     "gsd-project-researcher": "opencode-go/deepseek-v4.1-flash",
@@ -36,7 +36,8 @@
     "gsd-doc-synthesizer": "opencode-go/deepseek-v4.1-flash",
     "gsd-intel-updater": "opencode-go/deepseek-v4.1-flash",
     "gsd-user-profiler": "opencode-go/deepseek-v4.1-flash",
-    "gsd-mempalace-curator": "opencode-go/deepseek-v4.1-flash"
+    "gsd-mempalace-curator": "opencode-go/deepseek-v4.1-flash",
+    "gsd-behavior-verifier": "opencode-go/deepseek-v4-pro"
   },
   "agent_skills": {
     "gsd-executor": [
