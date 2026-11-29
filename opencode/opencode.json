@@ -20,6 +20,18 @@
       ],
       "description": "Kimi K3 for hard debugging and complex planning sessions (pricier: $3/$15 per M tokens)"
     },
+    "free": {
+      "mode": "primary",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ],
+      "description": "Free fallback (DeepSeek V4.1 Flash Free, no data retention) for when the Go limit is reached"
+    },
     "explore": {
       "model": "opencode-go/deepseek-v4.1-flash"
     },

@@ -15,6 +15,7 @@ link() { # link <repo-relative source> <absolute target>
 link opencode/opencode.json "$HOME/.config/opencode/opencode.json"
 link opencode/AGENTS.md     "$HOME/.config/opencode/AGENTS.md"
 link gsd/defaults.json      "$HOME/.gsd/defaults.json"
+link bin/gsd-models         "$HOME/.local/bin/gsd-models"
 
 # Superpowers skills that GSD agents load via agent_skills ("global:<name>").
 # GSD resolves global: skills in ~/.config/opencode/skills; the targets live in the

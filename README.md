@@ -42,6 +42,30 @@ and commit.
 - Projects keep `model_profile: "inherit"`; `model_overrides` takes precedence over it.
 - Go limits are per model (5h = 20%, week = 50% of the monthly budget), so roles are spread across models.
 
+## Go limit fallback (free models)
+When OpenCode Go reports "usage limit reached (5-hour …)", every Go model stops — the main chat, all GSD
+subagents and the hidden title/summary/compaction agents. Fallbacks:
+
+- **Main chat:** press Tab to the `free` agent (`opencode/deepseek-v4.1-flash-free`). Always available.
+- **Everything:** `gsd-models free` (linked into `~/.local/bin` by `link.sh`). It translates
+  `gsd/defaults.json` → `model_overrides` and OpenCode's explore/title/summary/compaction agents to free models,
+  sets `default_agent: "free"`, re-runs the GSD installer (pinned to the installed version) and restarts the
+  OpenCode service. `gsd-models go` reverses it byte for byte; `gsd-models status` shows the mode and whether
+  the baked agent files match.
+
+| Tier | Go | Free | Free model data policy |
+|---|---|---|---|
+| Heavy | `opencode-go/deepseek-v4-pro` | `opencode/beam-free` | no training, retained 30 days |
+| Code | `opencode-go/kimi-k2.7-code` | `opencode/deepseek-v4.1-flash-free` | zero retention |
+| Fast | `opencode-go/deepseek-v4.1-flash` | `opencode/hy4-flash-free` | zero retention |
+
+- Free models are on the separate `opencode/` provider (no login needed) and are **time-limited**: when OpenCode
+  retires one, update the table in `bin/gsd-models` and here. Models that train on your data (e.g. `big-pickle`)
+  are deliberately not used.
+- Free mode shows `gsd/defaults.json` and `opencode/opencode.json` as modified — don't commit in free mode;
+  switch back with `gsd-models go` first. The script refuses to switch if those files have other edits.
+- `build`, `plan` and `deep` stay on Go models in free mode.
+
 ## OpenCode 2 notes
 - After editing config, run `opencode service restart`: the background service (`opencode serve --service`)
   keeps the config it started with, and `opencode debug ...` talks to it. `--standalone` uses a fresh server.

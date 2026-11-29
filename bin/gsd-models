@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Switch GSD subagents and OpenCode's hidden helper agents between OpenCode Go models and
+# free OpenCode models (fallback for when the Go 5-hour usage limit is reached).
+#
+#   gsd-models status            show active mode and whether the agent files match it
+#   gsd-models free [--no-install]
+#   gsd-models go   [--no-install]
+#
+# gsd/defaults.json in the dotfiles repo stays the source of truth: the committed state is "go",
+# "free" is a temporary, reversible translation on top of it (byte-identical round trip).
+# OpenCode bakes GSD agent models into ~/.config/opencode/agents/gsd-*.md at install time, so a
+# switch re-runs the GSD installer (pinned to the installed version) unless --no-install is given.
+set -euo pipefail
+
+DOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+DEFAULTS="gsd/defaults.json"
+OPENCODE="opencode/opencode.json"
+OC_DIR="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
+AGENTS_DIR="$OC_DIR/agents"
+HELPERS='["explore","title","summary","compaction"]'
+
+# Go -> free tier mapping (one-to-one, so it is reversible). Free models must not train on your data.
+GO_TO_FREE='{
+  "opencode-go/deepseek-v4-pro":     "opencode/beam-free",
+  "opencode-go/kimi-k2.7-code":      "opencode/deepseek-v4.1-flash-free",
+  "opencode-go/deepseek-v4.1-flash": "opencode/hy4-flash-free"
+}'
+FREE_TO_GO="$(jq -c 'to_entries | map({key: .value, value: .key}) | from_entries' <<<"$GO_TO_FREE")"
+
+die() { echo "gsd-models: $*" >&2; exit 1; }
+usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+# jq programs: translate model_overrides values / helper-agent models with a mapping ($m)
+JQ_DEFAULTS='.model_overrides |= map_values(if $m[.] then $m[.] else . end)'
+JQ_OPENCODE='reduce ($helpers[]) as $a (.;
+    if .agents[$a].model and $m[.agents[$a].model] then .agents[$a].model = $m[.agents[$a].model] else . end)
+  | if $mode == "free" then .default_agent = "free" else del(.default_agent) end'
+
+current_mode() {
+  local vals; vals="$(jq -r '.model_overrides[]' "$DOT/$DEFAULTS")"
+  local free go
+  free="$(grep -c '^opencode/' <<<"$vals" || true)"
+  go="$(grep -c '^opencode-go/' <<<"$vals" || true)"
+  if [ "$free" -eq 0 ]; then echo go; elif [ "$go" -eq 0 ]; then echo free; else echo mixed; fi
+}
+
+# The committed state must be what "go" produces from the current files; otherwise there are
+# hand edits we must not mix with (or HEAD is not a go-mode state).
+check_clean() {
+  local f
+  for f in "$DEFAULTS" "$OPENCODE"; do
+    local normalized
+    if [ "$f" = "$DEFAULTS" ]; then
+      normalized="$(jq --indent 2 --argjson m "$FREE_TO_GO" "$JQ_DEFAULTS" "$DOT/$f")"
+    else
+      normalized="$(jq --indent 2 --argjson m "$FREE_TO_GO" --argjson helpers "$HELPERS" --arg mode go "$JQ_OPENCODE" "$DOT/$f")"
+    fi
+    if ! cmp -s <(printf '%s\n' "$normalized") <(git -C "$DOT" show "HEAD:$f"); then
+      die "$f has changes besides a free-mode switch (or HEAD is not in go mode). Commit or revert them first."
+    fi
+  done
+}
+
+write_json() { # write_json <file> <jq args...>  (atomic replace)
+  local f="$1"; shift
+  local tmp; tmp="$(mktemp "$DOT/$f.XXXXXX")"
+  if jq --indent 2 "$@" "$DOT/$f" >"$tmp"; then
+    chmod --reference="$DOT/$f" "$tmp"; mv "$tmp" "$DOT/$f"
+  else
+    rm -f "$tmp"; die "jq failed on $f"
+  fi
+}
+
+status() {
+  local mode; mode="$(current_mode)"
+  echo "mode: $mode   ($DOT/$DEFAULTS)"
+  echo "model_overrides:"
+  jq -r '.model_overrides[]' "$DOT/$DEFAULTS" | sort | uniq -c | sed 's/^/  /'
+  echo "OpenCode helper agents:"
+  jq -r --argjson helpers "$HELPERS" '$helpers[] as $a | "  \($a): \(.agents[$a].model // "-")"' "$DOT/$OPENCODE"
+  echo "  default_agent: $(jq -r '.default_agent // "-"' "$DOT/$OPENCODE")"
+
+  # Compare each override with the model baked into the installed agent file.
+  local stale=0 missing=0 agent want have
+  while IFS=$'\t' read -r agent want; do
+    if [ ! -f "$AGENTS_DIR/$agent.md" ]; then missing=$((missing + 1)); continue; fi
+    have="$(awk '/^---$/{n++; next} n==1 && /^model:/{print $2; exit}' "$AGENTS_DIR/$agent.md")"
+    [ "$have" = "$want" ] || stale=$((stale + 1))
+  done < <(jq -r '.model_overrides | to_entries[] | "\(.key)\t\(.value)"' "$DOT/$DEFAULTS")
+  local note=""
+  [ "$missing" -gt 0 ] && note=" ($missing overrides without an installed agent)"
+  if [ "$stale" -eq 0 ]; then
+    echo "agent files: in sync with model_overrides$note"
+  else
+    echo "agent files: $stale OUT OF SYNC - re-run without --no-install (or: gsd-models $mode)"
+  fi
+}
+
+switch() {
+  local target="$1" install="$2" map
+  [ "$target" = free ] && map="$GO_TO_FREE" || map="$FREE_TO_GO"
+  check_clean
+  local before; before="$(current_mode)"
+  if [ "$before" = "$target" ]; then
+    echo "Already in $target mode (config files unchanged)."
+  else
+    write_json "$DEFAULTS" --argjson m "$map" "$JQ_DEFAULTS"
+    write_json "$OPENCODE" --argjson m "$map" --argjson helpers "$HELPERS" --arg mode "$target" "$JQ_OPENCODE"
+    echo "Switched config files: $before -> $target"
+  fi
+
+  if [ "$install" = yes ]; then
+    local version; version="$(cat "$OC_DIR/gsd-core/VERSION")"
+    echo "Re-baking GSD agent models (gsd-core@$version, no upgrade)..."
+    npx -y --package="@opengsd/gsd-core@$version" -- gsd-core --opencode --global >/dev/null
+  else
+    echo "Skipped GSD reinstall (--no-install): agent files keep their old models."
+  fi
+  if command -v opencode >/dev/null; then opencode service restart >/dev/null 2>&1 || true; fi
+  echo
+  status
+}
+
+cmd="${1:-status}"; shift || true
+install=yes
+for arg in "$@"; do
+  case "$arg" in
+    --no-install) install=no ;;
+    -h|--help) usage ;;
+    *) usage 1 ;;
+  esac
+done
+command -v jq >/dev/null || die "jq is required"
+case "$cmd" in
+  status) status ;;
+  go|free) switch "$cmd" "$install" ;;
+  -h|--help|help) usage ;;
+  *) usage 1 ;;
+esac
