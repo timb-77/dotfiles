@@ -9,6 +9,7 @@ Only hand-written config lives here. Anything an installer generates
 | `opencode/AGENTS.md` | `~/.config/opencode/AGENTS.md` (global agent rules, GSD ↔ Superpowers integration) |
 | `shell/agent-env.sh` | sourced from `~/.bashrc` / `~/.zshrc` (env switches, no secrets) |
 | `gsd/defaults.json` | `~/.gsd/defaults.json` (global GSD defaults incl. `model_overrides`, read at runtime by every project) |
+| `bin/gsd-models` | `~/.local/bin/gsd-models` (switch between Go and free models, see [Go limit fallback](#go-limit-fallback-free-models)) |
 
 ## New machine
 1. Prerequisites: Node ≥ 24 (required by GSD 1.23+; on Ubuntu use NodeSource `setup_24.x`).
@@ -28,6 +29,9 @@ The installer also reformats `opencode.json` and re-adds a v1-style `permission`
 That is harmless: the native `permissions` array comes later and the last matching rule wins. Review the diff
 and commit.
 
+Update in go mode (`gsd-models status`), and commit the MCP pin bump before switching modes: `gsd-models`
+refuses to switch while `opencode.json` or `gsd/defaults.json` has uncommitted edits.
+
 ## Models (OpenCode Go)
 | Tier | Where | Model |
 |---|---|---|
@@ -35,6 +39,7 @@ and commit.
 | Heavy (planning/debugging) | `agents.plan`; GSD planner/roadmapper/debugger/verifiers/code reviewer | `opencode-go/deepseek-v4-pro` |
 | Heavy, on demand | `agents.deep` (pick with Tab; pricier) | `opencode-go/kimi-k3` |
 | Fast / high volume | `agents.explore/title/summary/compaction`; GSD mappers/researchers/doc agents | `opencode-go/deepseek-v4.1-flash` |
+| Fallback (Go limit) | `agents.free` (pick with Tab); `gsd-models free` switches GSD + helper agents too | `opencode/deepseek-v4.1-flash-free` (+ see below) |
 
 - GSD roles: `gsd/defaults.json` → `model_overrides`. On OpenCode, GSD writes these into each
   agent file (`model:` line) at install time, so after editing re-run:
