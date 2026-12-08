@@ -4,3 +4,5 @@
 *.key
 *.pem
 secrets/
+# versions.env holds pinned tool versions, not secrets
+!versions.env
