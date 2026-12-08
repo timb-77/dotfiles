@@ -20,6 +20,6 @@ GSD owns the workflow (project → phases → plans → state in `.planning/`); 
 3. **Execution.** `/gsd-execute-phase` dispatches GSD executors. Do not use subagent-driven-development or dispatching-parallel-agents there — never nest orchestrators. Small changes: `/gsd-quick`.
 4. **TDD in executors.** gsd-executor and gsd-code-fixer load test-driven-development and verification-before-completion automatically (`agent_skills`). TDD applies to behavior changes. Config, docs, and generated code skip TDD — note it as a deviation in SUMMARY.md instead of stopping to ask. Executors cannot wait for answers.
 5. **Bugs.** `/gsd-debug` (gsd-debugger loads systematic-debugging automatically). Route the fix through `/gsd-quick` (small) or a phase (large). Outside GSD projects, use systematic-debugging directly.
-6. **Review — once.** `/gsd-execute-phase` already runs a code review before the verifier (`workflow.code_review`); do not add requesting-code-review on top. Use receiving-code-review to triage REVIEW.md findings before `/gsd-code-review --fix`.
+6. **Review — once.** `/gsd-execute-phase` already runs a code review before the verifier (`workflow.code_review`); do not add requesting-code-review on top. Use receiving-code-review to triage REVIEW.md findings before `/gsd-code-review --fix`. The `polish` skill runs only when the user asks for it; it never replaces or repeats GSD's code review.
 7. **Finish** with `/gsd-ship` (or `/gsd-pr-branch`) so `.planning/` commits stay out of PRs.
 

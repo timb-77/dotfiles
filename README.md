@@ -1,36 +1,66 @@
 # dotfiles — AI dev setup (OpenCode 2 + GSD + Superpowers + CodeGraph)
 
-Only hand-written config lives here. Anything an installer generates
-(`gsd-core/`, `skills/gsd-*`, `agents/gsd-*`, `node_modules/`, caches) is NOT tracked.
+Provisions the whole setup on **Ubuntu 24.04, Ubuntu 26.04 and Pop!_OS 22.04**: prerequisites,
+the tools at pinned versions, and the OpenCode/GSD config and rules.
 
-| Repo path | Linked to |
+Only hand-written config and the version pins live here. Anything an installer generates
+(`gsd-core/`, `skills/gsd-*`, `skills/polish`, `agents/gsd-*`, `node_modules/`, caches) is NOT tracked.
+
+| Repo path | Purpose |
 |---|---|
-| `opencode/opencode.json` | `~/.config/opencode/opencode.json` (models, agents, MCP servers, permissions) |
-| `opencode/AGENTS.md` | `~/.config/opencode/AGENTS.md` (global agent rules, GSD ↔ Superpowers integration) |
-| `shell/agent-env.sh` | sourced from `~/.bashrc` / `~/.zshrc` (env switches, no secrets) |
-| `gsd/defaults.json` | `~/.gsd/defaults.json` (global GSD defaults incl. `model_overrides`, read at runtime by every project) |
-| `bin/gsd-models` | `~/.local/bin/gsd-models` (switch between Go and free models, see [Go limit fallback](#go-limit-fallback-free-models)) |
+| `bootstrap.sh` | fresh-machine entry point (curl \| bash): installs git, clones this repo, runs `install.sh` |
+| `install.sh` | idempotent installer: `prereqs`, `tools`, `config`, `doctor` steps (default: all) |
+| `update.sh` | looks up the latest versions, updates `versions.env`, installs, runs the doctor |
+| `versions.env` | pinned versions of Node (major), OpenCode, GSD, Superpowers, CodeGraph, polish |
+| `opencode/opencode.json` | → `~/.config/opencode/opencode.json` (models, agents, MCP servers, permissions) |
+| `opencode/AGENTS.md` | → `~/.config/opencode/AGENTS.md` (global agent rules, GSD ↔ Superpowers integration) |
+| `gsd/defaults.json` | → `~/.gsd/defaults.json` (global GSD defaults incl. `model_overrides`, read at runtime by every project) |
+| `bin/gsd-models` | → `~/.local/bin/gsd-models` (switch between Go and free models, see [Go limit fallback](#go-limit-fallback-free-models)) |
+| `shell/agent-env.sh` | sourced by a managed block in `~/.bashrc` / `~/.zshrc` (PATH, env switches, no secrets) |
+| `skills/polish.opencode.sed` | adapts tgc-skills' `polish` skill (written for Claude Code) to OpenCode |
+| `tests/matrix.sh` | Docker test of a fresh install on ubuntu:22.04 / 24.04 / 26.04 |
 
 ## New machine
-1. Prerequisites: Node ≥ 24 (required by GSD 1.23+; on Ubuntu use NodeSource `setup_24.x`).
-2. `git clone <repo> ~/dotfiles && ~/dotfiles/link.sh`
-   and add to `~/.bashrc` / `~/.zshrc`: `[ -f "$HOME/dotfiles/shell/agent-env.sh" ] && . "$HOME/dotfiles/shell/agent-env.sh"`
-3. Install tools (to be scripted in `bootstrap.sh`):
-   - OpenCode 2: `curl -fsSL https://opencode.ai/v2/install | bash`
-   - GSD: `npx -y --package=@opengsd/gsd-core@latest -- gsd-core --opencode --global`
-   - Superpowers, CodeGraph.
+```bash
+curl -fsSL https://raw.githubusercontent.com/timb-77/dotfiles/main/bootstrap.sh | bash
+```
+Run as your normal user (sudo is used for apt only). It clones over HTTPS to `~/dotfiles`; once an SSH key is
+set up: `git -C ~/dotfiles remote set-url origin git@github.com:timb-77/dotfiles.git`.
+Then log in to OpenCode Go (`opencode auth login`) and open a new shell.
 
-## Updating GSD
-GSD is installed globally for OpenCode (`~/.config/opencode`) and Claude Code (`~/.claude`).
-Run `/gsd-update` in each runtime. Then bump the pinned version of the `gsd` MCP server in
-`opencode/opencode.json` (`@opengsd/gsd-core@X.Y.Z`) to match — the installer does not touch an existing entry.
+## What `install.sh` does
+`./install.sh [all|prereqs|tools|config|doctor] [--dry-run] [--force]`. Every step checks first and only
+changes what differs, so re-running it is safe; `--dry-run` shows what would change.
 
-The installer also reformats `opencode.json` and re-adds a v1-style `permission` block (GSD's allow rules).
-That is harmless: the native `permissions` array comes later and the last matching rule wins. Review the diff
-and commit.
+| Step | Does |
+|---|---|
+| `prereqs` | apt: `ca-certificates curl git jq tar gnupg`; Node.js `NODE_MAJOR` from NodeSource if node is missing/older (Pop!_OS 22.04 ships a far older one); npm global prefix `~/.npm-global` so global installs need no sudo |
+| `config` | symlinks the tracked files (table above) and the 3 Superpowers skills GSD agents load (`agent_skills`); writes the `# >>> dotfiles >>>` block into `~/.bashrc` (and `~/.zshrc` if present; old hand-added snippet is replaced, a backup is kept); pins the `gsd` MCP server to `GSD_VERSION`; restarts the OpenCode service if it runs |
+| `tools` | OpenCode (`opencode.ai/v2/install --version`), Superpowers (git clone at `SUPERPOWERS_REF`, plugin symlink), CodeGraph (`npm -g`), polish skill (one file from tgc-skills at `TGC_SKILLS_REF`, patched for OpenCode), GSD (`npx @opengsd/gsd-core@GSD_VERSION --opencode --global`) |
+| `doctor` | read-only: versions vs. `versions.env`, links, profile block, skill dirs and name clashes, GSD agent models in sync; exit 1 on drift |
 
-Update in go mode (`gsd-models status`), and commit the MCP pin bump before switching modes: `gsd-models`
-refuses to switch while `opencode.json` or `gsd/defaults.json` has uncommitted edits.
+`all` runs prereqs → config → tools → doctor. Nothing is ever committed; changes the installers make to tracked
+files (e.g. GSD reformatting `opencode.json`) are listed at the end for you to review.
+
+Platform notes: other distributions are refused (`--force` to try anyway). WSL works. The test matrix uses
+`ubuntu:22.04` as stand-in for Pop!_OS 22.04 (same base; Pop's own repos are not tested).
+
+## Updating
+```bash
+./update.sh --check   # pinned vs. latest, release-note links
+./update.sh           # apply: rewrites versions.env, installs, runs the doctor
+git diff && git commit -am "Update tools: ..."
+```
+- Run it in go mode (`gsd-models status`); it refuses otherwise, and the GSD installer must bake go-mode models.
+  Commit before switching modes: `gsd-models` refuses to switch while `opencode.json` or
+  `gsd/defaults.json` has uncommitted edits.
+- polish follows tgc-skills' `main`, but the pin only moves when `skills/polish/SKILL.md` changed. If the
+  patched lines changed upstream, `install.sh` aborts — review `skills/polish.opencode.sed`.
+- `NODE_MAJOR` is changed by hand. OpenCode's self-update is disabled (`OPENCODE_DISABLE_AUTOUPDATE` in
+  `shell/agent-env.sh`) so the pin holds; don't use `opencode upgrade` or OpenCode's `/gsd-update`.
+- The GSD installer also reformats `opencode.json` and re-adds a v1-style `permission` block (GSD's allow rules).
+  That is harmless: the native `permissions` array comes later and the last matching rule wins.
+- Claude Code's GSD (`~/.claude`) is not managed here; update it with `/gsd-update` inside Claude Code.
 
 ## Models (OpenCode Go)
 | Tier | Where | Model |
