@@ -33,7 +33,8 @@ echo "### PASS"
 # shellcheck disable=SC2016
 INNER_BOOTSTRAP='
 set -euo pipefail
-cat /src/bootstrap.sh | DOTFILES_REPO=file:///src bash
+cp -a /src /tmp/origin                     # owned by this user, so git accepts it as clone source
+cat /src/bootstrap.sh | DOTFILES_REPO=file:///tmp/origin bash
 echo "### PASS"
 '
 
